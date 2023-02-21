@@ -36,6 +36,24 @@ SpellR = {
 	}
 }
 
+local Axes = {}
+
+local createObject = function(object)
+	if string.find(object.name, "Q_reticle_self") then
+		table.insert(Axes, object)
+	end
+end
+cb.add(cb.create_object, createObject)
+
+local deleteObject = function(object)
+	for _, e in ipairs(Axes) do
+		if e == object then
+			table.remove(Axes, 1)
+		end
+	end
+end
+cb.add(cb.delete_object, deleteObject)
+
 local eLogic = function()
 	if draven_menu.e_keybind:get() and player:spellState(SpellSlot.E) == SpellState.Ready then
 		if (orb.core.is_mode_active(OrbwalkingMode.Combo)) then
@@ -92,11 +110,119 @@ local rLogic = function()
 	end
 end
 
+local catchAxe = function()
+	local orb_pos = mousePos
+
+	if #Axes <= 0 then
+		orb_pos = mousePos
+	else
+		local axe = Axes[1]
+
+		if axe then
+			if axe.pos:dist(player) >= 100 then
+				if axe.pos:dist(mousePos) >= 600 then
+					orb_pos = mousePos
+				else
+					local is_under_turret = false
+
+					if player.pos:isUnderEnemyTurret() then
+						is_under_turret = true
+					end
+					if not is_under_turret then
+						orb_pos = axe.pos
+						player:move(orb_pos)
+					else
+						orb_pos = mousePos
+					end
+				end
+			else
+				orb_pos = mousePos
+			end
+		else
+			orb_pos = mousePos
+		end
+	end
+end
+
+local alternator = 12
+
 local onTick = function()
 	eLogic()
 	rLogic()
+
+	if orb.core.is_mode_active(OrbwalkingMode.Combo) or orb.core.is_mode_active(OrbwalkingMode.Harass) then
+		for target in ts.get_targets() do
+			if target then
+				if target:dist() < SpellE.range then
+					local dmg = damage.spell(player, target, SpellSlot.Q) + damage.autoattack(player, target, true) * 2
+					local target_health = target:totalHealth() + target:totalShield()
+
+					if dmg > target_health then
+						return
+					end
+
+					if alternator <= draven_menu.catch_strength:get() then
+						alternator = 12
+						catchAxe()
+					else
+						alternator = alternator - 1
+					end
+				end
+			end
+		end
+	end
+	if orb.core.is_mode_active(OrbwalkingMode.Laneclear) or orb.core.is_mode_active(OrbwalkingMode.LastHit) then
+		if alternator <= draven_menu.catch_strength:get() then
+			alternator = 12
+			catchAxe()
+		else
+			alternator = alternator - 1
+		end
+	end
 end
 cb.add(cb.tick, onTick)
+
+local onDraw = function()
+	if draven_menu.drawings:get() then
+		local orb_pos = mousePos
+
+		if #Axes <= 0 then
+			orb_pos = mousePos
+		else
+			local axe = Axes[1]
+
+			if axe then
+				if axe.pos:dist(player) >= 100 then
+					if axe.pos:dist(mousePos) >= 600 then
+						orb_pos = mousePos
+					else
+						local is_under_turret = false
+
+						if player.pos:isUnderEnemyTurret() then
+							is_under_turret = true
+						end
+						if not is_under_turret then
+							orb_pos = axe.pos
+						else
+							orb_pos = mousePos
+						end
+					end
+				else
+					orb_pos = mousePos
+				end
+			else
+				orb_pos = mousePos
+			end
+		end
+
+		graphics.draw_circle(orb_pos, 100, -1, 0x7fffffff)
+		
+		if draven_menu.show_range:get() then
+			graphics.draw_circle(mousePos, 600, -1, 0x7fffffff)
+		end
+	end
+end
+cb.add(cb.draw_world, onDraw)
 
 local onLoad = function()
 	print("god complex is here xd")

@@ -5,5 +5,5 @@ return {
 	load = function ()
 		return player.charName == "Draven"
 	end,
-
+	encrypt = {}
 }
