@@ -8,8 +8,8 @@ draven_menu = menu("menu", "God Complex")
 draven_menu:header("title",":)")
 draven_menu:boolean("drawings", "drawings", true)
 draven_menu:boolean("show_range", "show catch range too", false)
-draven_menu:keybind("e_keybind", "e key", 'E', false)
-draven_menu:keybind("r_keybind", "e key", 'R', false)
+draven_menu:keybind("e_keybind", "e key", 'E', nil, false)
+draven_menu:keybind("r_keybind", "e key", 'R', nil, false)
 draven_menu:slider("catch_strength", "catch strength", 4, 1, 12, 1)
 
 SpellE = {
