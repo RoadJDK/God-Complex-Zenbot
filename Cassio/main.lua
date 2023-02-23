@@ -4,11 +4,13 @@ ts = module.internal('TS')
 pred = module.internal('pred')
 damage = module.internal('damage')
 
+local authenticated = false
+
 cassio_menu = menu("menu", "God Complex")
-cassio_menu:header("title"," unbind r ingame ;)")
+cassio_menu:header("title"," rebind both r keys to mouse")
 cassio_menu:keybind("r_keybind", " r hold key", 'T', nil, false)
-cassio_menu:keybind("r_flash", " r flash key", nil, nil, true)
-cassio_menu:keybind("toggle_q", " toggle q farm", nil, nil, true)
+cassio_menu:keybind("r_flash", " r flash key", 'G', nil, true)
+cassio_menu:keybind("toggle_q", " toggle q farm", 'H', nil, true)
 cassio_menu:slider("r_min_enemies", " r min enemies", 2, 1, 5, 1)
 cassio_menu:boolean("custom_pred", " custom pred", true)
 
@@ -30,18 +32,28 @@ SpellW = {
     range = 600,
     radius = 200,
     delay = 0.25,
-    speed = 3000
+    speed = 3000,
+    aoe = true,
+    collision = {
+        hero = false,
+        minion = false,
+        walls = true
+    }
 }
 
 SpellE = {
     range = 700,
-    delay = 0.125
+    delay = 0.125,
+    collision = {
+        walls = true
+    }
 }
 
 SpellR = {
     range = 825,
     delay = 0.5,
-    angle = 80
+    angle = 80,
+    aoe = true
 }
 
 local rLogic = function()
@@ -151,6 +163,10 @@ local farm = function()
 end
 
 local onTick = function()
+    if not authenticated then
+        return
+    end
+    
     rLogic()
     flashRLogic()
 
@@ -189,9 +205,9 @@ local onTick = function()
             if target:dist() < SpellE.range then
                 for i = 0, target.buffManager.count - 1 do
                     local buff = target.buffManager:get(i)
-
+                    
                     if buff.valid then
-                        if buff.name == "cassiopeiaqdebuff" or buff.name == "twitchdeadlyvenom" or buff.name == "poisontrailtarget" or buff.name == "ToxicShotParticle" then
+                        if buff.name == "cassiopeiaqdebuff" or buff.name == "cassiopeiawpoison" or buff.name == "twitchdeadlyvenom" or buff.name == "poisontrailtarget" or buff.name == "ToxicShotParticle" then
                             player:castSpell('obj', SpellSlot.E, target)
                         end
                     end
@@ -203,16 +219,20 @@ local onTick = function()
                     if cassio_menu.custom_pred:get() then
                         if target.isMoving then
                             local pred = pred.circular.get_prediction(SpellW, target)
-                            if pred then
+                            if pred and #pred.collisionObjects == 0 then
                                 local path_pred = pred.endPos:extend(target.path.endPos, 300)
                                 player:castSpell('pos', SpellSlot.W, path_pred)
                             end
                         else
-                            player:castSpell('pos', SpellSlot.W, target.pos)
+                            local pred = pred.circular.get_prediction(SpellW, target)
+                            if pred and #pred.collisionObjects == 0 then
+                                local path_pred = pred.endPos:extend(target.path.endPos, 300)
+                                player:castSpell('pos', SpellSlot.W, target.pos)
+                            end
                         end
                     else
                         local pred = pred.circular.get_prediction(SpellW, target)
-                        if pred then
+                        if pred and #pred.collisionObjects == 0 then
                             player:castSpell('pos', SpellSlot.W, pred.endPos)
                         end
                     end
@@ -242,10 +262,27 @@ local onTick = function()
 end
 cb.add(cb.tick, onTick)
 
+local name = "God Complex Zen";
+local ownerid = "DSi2a9GCLJ";
+local appversion = "1.0";
 
 local onLoad = function()
-	print("god complex is here xd")
+    chat.print("godcomplex: authenticating...")
 
-	chat.print("god complex is here xd")
+    -- get the key
+    local location = zenbot.path .. "scripts\\" .. "\\key"
+    local handle  = io.open(location,"r")
+    if not handle then
+        print("no key found...")
+    else
+        local key = handle:read("*all")
+        if key == "elude" then
+            print("welcome elude user")
+            authenticated = true
+        else
+            print("no key found...")
+        end
+        handle:close()
+    end
 end
 cb.add(cb.load, onLoad)
