@@ -4,13 +4,17 @@ ts = module.internal('TS')
 pred = module.internal('pred')
 damage = module.internal('damage')
 
-draven_menu = menu("menu", "God Complex")
-draven_menu:header("title",":)")
-draven_menu:boolean("drawings", "drawings", true)
-draven_menu:boolean("show_range", "show catch range too", false)
-draven_menu:keybind("e_keybind", "e key", 'E', nil, false)
-draven_menu:keybind("r_keybind", "e key", 'R', nil, false)
-draven_menu:slider("catch_strength", "catch strength", 4, 1, 12, 1)
+local authenticated = false
+
+draven_menu = menu("menu", "God Complex", "\xef\x9b\x9e")
+draven_menu:header("quote"," \"Got axes, need victims\"")
+draven_menu:header("title", "Unbind your E+R Key And Use The Semi Keys")
+draven_menu:boolean("drawings", " - Drawings Enabled", true, "\xef\x95\xa8")
+draven_menu:boolean("show_range", "   ^ Show Catch Range Too", false, "\xef\x95\xa8")
+draven_menu:keybind("e_keybind", " - Semi E Key", 'E', nil, false, "\xef\x83\xa7")
+draven_menu:keybind("r_keybind", " - Semi R Key", 'R', nil, false, "\xef\x83\xa7")
+draven_menu:slider("catch_strength", " - Axe Catch Strength", 6, 1, 12, 1, "\xef\x91\x8b")
+draven_menu:boolean("custom_pred", " - Use Custom Prediction", true)
 
 SpellE = {
 	range = 1100,
@@ -39,6 +43,10 @@ SpellR = {
 local Axes = {}
 
 local createObject = function(object)
+    if not authenticated then
+        return
+    end
+
 	if string.find(object.name, "Q_reticle_self") then
 		table.insert(Axes, object)
 	end
@@ -46,6 +54,10 @@ end
 cb.add(cb.create_object, createObject)
 
 local deleteObject = function(object)
+    if not authenticated then
+        return
+    end
+
 	for _, e in ipairs(Axes) do
 		if e == object then
 			table.remove(Axes, 1)
@@ -147,6 +159,10 @@ end
 local alternator = 12
 
 local onTick = function()
+    if not authenticated then
+        return
+    end
+
 	eLogic()
 	rLogic()
 
@@ -183,6 +199,10 @@ end
 cb.add(cb.tick, onTick)
 
 local onDraw = function()
+    if not authenticated then
+        return
+    end
+
 	if draven_menu.drawings:get() then
 		local orb_pos = mousePos
 
@@ -225,8 +245,24 @@ end
 cb.add(cb.draw_world, onDraw)
 
 local onLoad = function()
-	print("god complex is here xd")
+	module.update(header.id, "God Complex Cassio")
+    chat.print("God Complex: Authenticating...")
+    print("God Complex: Authenticating...")
 
-	chat.print("god complex is here xd")
+    zenbot.auth()("fe4050178c72c04796f2", function(authed, time_remaining)
+        if (authed) then
+            local d = math.floor(time_remaining / (3600*24))
+            local h = math.floor(time_remaining % (3600*24) / 3600)
+            local m = math.floor(time_remaining % 3600 / 60)
+            local s = time_remaining % 60
+			
+			authenticated = true
+			print("Welcome to God Complex!")
+			chat.print("Welcome to God Complex!")
+			print("Time Left: ".. d .. "d:" .. h .. "h:" .. m .. "m:" .. s .. "s")
+        else
+            print("No Valid Key Found In The Clipboard...")
+        end
+    end)
 end
 cb.add(cb.load, onLoad)

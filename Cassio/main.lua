@@ -6,13 +6,15 @@ damage = module.internal('damage')
 
 local authenticated = false
 
-cassio_menu = menu("menu", "God Complex")
-cassio_menu:header("title"," rebind both r keys to mouse")
-cassio_menu:keybind("r_keybind", " r hold key", 'T', nil, false)
-cassio_menu:keybind("r_flash", " r flash key", 'G', nil, true)
-cassio_menu:keybind("toggle_q", " toggle q farm", 'H', nil, true)
-cassio_menu:slider("r_min_enemies", " r min enemies", 2, 1, 5, 1)
-cassio_menu:boolean("custom_pred", " custom pred", true)
+cassio_menu = menu("menu", "God Complex", "\xef\x9b\x9e")
+cassio_menu:header("quote"," \"Do Not Tempt A Viper\"")
+cassio_menu:header("title","Rebind The Hotkeys To Your Liking")
+cassio_menu:keybind("r_keybind", " - Semi R Holding Key", 'T', nil, false, "\xef\x83\xa7")
+cassio_menu:keybind("r_flash", " - Semi R Flash Key", 'G', nil, true, "\xef\x83\xa7")
+cassio_menu:keybind("toggle_q", " - Toggle Q Farm", 'H', nil, true)
+cassio_menu:slider("r_min_enemies", " - Auto R Min Enemies", 2, 1, 5, 1, "\xef\x91\x8b")
+cassio_menu:boolean("use_rylais", " - Start Combo with E (Rylai's only)", true)
+cassio_menu:boolean("custom_pred", " - Use Custom Prediction", true)
 
 local FlashSlot = nil
 if player:spellSlot(4).name == "SummonerFlash" then
@@ -50,7 +52,7 @@ SpellE = {
 }
 
 SpellR = {
-    range = 825,
+    range = 800,
     delay = 0.5,
     angle = 80,
     aoe = true
@@ -104,8 +106,10 @@ local flashRLogic = function()
 							player:castSpell('pos', SpellSlot.R, pred.endPos)
 						end
                     else
-                        player:castSpell('pos', SpellSlot.R, player.pos:extend(target.pos, 100))
-                        player:castSpell('pos', FlashSlot, target)
+                        if player:spellState(FlashSlot) == SpellState.Ready then
+                            player:castSpell('pos', SpellSlot.R, player.pos:extend(target.pos, 100))
+                            player:castSpell('pos', FlashSlot, target)
+                        end
                     end
                 end
             end
@@ -120,6 +124,10 @@ local farm = function()
             
         if damage.predict(minion, 0.24) < dmg then
             player:castSpell('obj', SpellSlot.E, minion)
+        end
+
+        if orb.core.is_mode_active(OrbwalkingMode.Harass) then
+            return
         end
 
         if cassio_menu.toggle_q:get() then
@@ -151,7 +159,7 @@ local farm = function()
                         local buff = minion.buffManager:get(i)
     
                         if buff.valid then
-                            if buff.name == "cassiopeiaqdebuff" or buff.name == "twitchdeadlyvenom" or buff.name == "poisontrailtarget" or buff.name == "ToxicShotParticle" then
+                            if buff.name == "cassiopeiaqdebuff" or buff.name == "cassiopeiawpoison" or buff.name == "twitchdeadlyvenom" or buff.name == "poisontrailtarget" or buff.name == "ToxicShotParticle" then
                                 player:castSpell('obj', SpellSlot.E, minion)
                             end
                         end
@@ -201,13 +209,19 @@ local onTick = function()
                 target = targets
             end
         end
+
         if target then
             if target:dist() < SpellE.range then
                 for i = 0, target.buffManager.count - 1 do
                     local buff = target.buffManager:get(i)
+                    local rylais = player:findItem(3116)
                     
                     if buff.valid then
                         if buff.name == "cassiopeiaqdebuff" or buff.name == "cassiopeiawpoison" or buff.name == "twitchdeadlyvenom" or buff.name == "poisontrailtarget" or buff.name == "ToxicShotParticle" then
+                            player:castSpell('obj', SpellSlot.E, target)
+                        end
+                    else
+                        if rylais and cassio_menu.use_rylais:get() then
                             player:castSpell('obj', SpellSlot.E, target)
                         end
                     end
@@ -262,27 +276,25 @@ local onTick = function()
 end
 cb.add(cb.tick, onTick)
 
-local name = "God Complex Zen";
-local ownerid = "DSi2a9GCLJ";
-local appversion = "1.0";
-
 local onLoad = function()
-    chat.print("godcomplex: authenticating...")
+	module.update(header.id, "God Complex Cassio")
+    chat.print("God Complex: Authenticating...")
+    print("God Complex: Authenticating...")
 
-    -- get the key
-    local location = zenbot.path .. "scripts\\" .. "\\key"
-    local handle  = io.open(location,"r")
-    if not handle then
-        print("no key found...")
-    else
-        local key = handle:read("*all")
-        if key == "elude" then
-            print("welcome elude user")
+    zenbot.auth()("92bd809a13e9786fa8e5", function(authed, time_remaining)
+        if (authed) then
+            local d = math.floor(time_remaining / (3600*24))
+            local h = math.floor(time_remaining % (3600*24) / 3600)
+            local m = math.floor(time_remaining % 3600 / 60)
+            local s = time_remaining % 60
+            
             authenticated = true
+            print("Welcome to God Complex!")
+            chat.print("Welcome to God Complex!")
+            print("Time Left: ".. d .. "d:" .. h .. "h:" .. m .. "m:" .. s .. "s")
         else
-            print("no key found...")
+            print("No Valid Key Found In The Clipboard...")
         end
-        handle:close()
-    end
+    end)
 end
 cb.add(cb.load, onLoad)
